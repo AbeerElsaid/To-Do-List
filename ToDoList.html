@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saved To-Do List</title>
+    
+    <style>
+        /* --- 1. تنسيق الصفحة --- */
+        body {
+            background-color: #111;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            padding-top: 60px;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #1a1a1a;
+            width: 350px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.15); 
+            border: 1px solid #333;
+            text-align: center;
+        }
+
+        h2 {
+            color: #00f3ff;
+            margin-top: 0;
+            letter-spacing: 1px;
+        }
+
+        /* --- 2. المدخلات --- */
+        input {
+            width: 70%;
+            padding: 12px;
+            background-color: #222;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 20px;
+            outline: none;
+            transition: 0.4s;
+            text-align: center;
+        }
+
+        input:focus {
+            border-color: #00f3ff;
+            box-shadow: 0 0 8px rgba(0, 243, 255, 0.4);
+        }
+
+        .add-btn {
+            margin-top: 15px;
+            padding: 10px 30px;
+            background-color: #00f3ff;
+            color: #000;
+            border: none;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .add-btn:hover {
+            background-color: #fff;
+            box-shadow: 0 0 15px #00f3ff;
+        }
+
+        /* --- 3. القائمة --- */
+        ul {
+            list-style-type: none;
+            padding: 0;
+            text-align: right;
+            margin-top: 20px;
+        }
+
+        li {
+            background-color: #222;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-right: 5px solid #00f3ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+            display: flex; /* عشان نرتب النص */
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        li:hover {
+            background-color: #2a2a2a;
+            transform: translateX(-5px);
+        }
+
+        /* --- 4. حالة "تمت" --- */
+        li.done {
+            text-decoration: line-through;
+            color: #666;
+            border-right-color: #ff0055;
+            opacity: 0.6;
+        }
+
+        /* --- 5. تأثير الحذف --- */
+        li.fade-out {
+            opacity: 0;
+            transform: scale(0.8);
+            background-color: #ff0055;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: #555;
+            margin-top: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>MY TASKS</h2>
+        
+        <input type="text" id="myInput" placeholder="Add a new task...">
+        <br>
+        <button class="add-btn" onclick="addTask()">ADD</button>
+        
+        <ul id="myList"></ul>
+
+        <p class="hint">Click: Done &nbsp;|&nbsp; Double Click: Delete</p>
+    </div>
+
+    <script>
+        // ---------------------------------------------------------
+        // 1. دالة الحفظ (Save)
+        // ---------------------------------------------------------
+        function saveData() {
+            // بجيب كل المهام اللي في القائمة
+            var listItems = document.querySelectorAll("li");
+            var tasks = [];
+
+            // بلف على كل مهمة وأجمع بياناتها
+            listItems.forEach(function(item) {
+                var text = item.querySelector("span").innerText; // جيب النص
+                var isDone = item.classList.contains("done"); // هي مكتملة ولا لا؟
+                
+                // خزن المعلومة في مصفوفة
+                tasks.push({ text: text, done: isDone });
+            });
+
+            // حول المصفوفة لنص وحطها في الخزنة (localStorage)
+            localStorage.setItem("myTasks", JSON.stringify(tasks));
+        }
+
+        // ---------------------------------------------------------
+        // 2. دالة التحميل (Load)
+        // ---------------------------------------------------------
+        function loadData() {
+            // هل في حاجة محفوظة في الخزنة؟
+            var storedTasks = localStorage.getItem("myTasks");
+
+            if (storedTasks) {
+                // حول النص لمصفوفة تاني
+                var tasks = JSON.parse(storedTasks);
+
+                // اعيد رسم كل مهمة
+                tasks.forEach(function(task) {
+                    createTaskElement(task.text, task.done);
+                });
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 3. دالة إنشاء المهمة (مستقلة عشان نستخدمها في الحفظ والإضافة)
+        // ---------------------------------------------------------
+        function createTaskElement(text, isDone) {
+            var list = document.getElementById("myList");
+            
+            var newItem = document.createElement("li");
+            if (isDone) {
+                newItem.classList.add("done");
+            }
+
+            var taskSpan = document.createElement("span");
+            taskSpan.innerText = text;
+            taskSpan.style.flexGrow = "1"; 
+
+            // حدث الشرطة
+            taskSpan.onclick = function() {
+                newItem.classList.toggle("done");
+                saveData(); // <--- مهم: لما أغير الحالة، احفظ فوراً
+            };
+            
+            newItem.appendChild(taskSpan);
+
+            // حدث الحذف (دابل كليك)
+            newItem.ondblclick = function(e) {
+                e.stopPropagation(); 
+                this.classList.add("fade-out");
+                
+                var itemToDelete = this; 
+                setTimeout(function() {
+                    itemToDelete.remove();
+                    saveData(); // <--- مهم: لما أمسح، احفظ التغيير
+                }, 300);
+            };
+
+            list.appendChild(newItem);
+        }
+
+        // ---------------------------------------------------------
+        // 4. دالة الإضافة الرئيسية
+        // ---------------------------------------------------------
+        function addTask() {
+            var inputBox = document.getElementById("myInput");
+            var text = inputBox.value;
+
+            if (text === "") {
+                alert("Please write something!");
+                return;
+            }
+
+            // أنشئ المهمة الجديدة (وهي جديدة فأكيد مش مكتملة)
+            createTaskElement(text, false);
+
+            // احفظ البيانات
+            saveData();
+
+            // امسح الكتابة
+            inputBox.value = "";
+        }
+
+        // ---------------------------------------------------------
+        // 5. تشغيل التحميل لما الصفحة تفتح
+        // ---------------------------------------------------------
+        // دي بتتنفذ مرة واحدة بس لما الصفحة تفتح
+        window.onload = loadData;
+
+    </script>
+
+</body>
+</html>
